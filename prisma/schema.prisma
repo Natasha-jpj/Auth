@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           Int         @id @default(autoincrement())
+  email        String      @unique
+  passwordHash String
+  createdAt    DateTime    @default(now())
+  roles        AdminRole[] // Admins can have multiple roles
+  createdUsers User[]      @relation("UserCreatedByAdmin")
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  roles        UserRole[] // Users can have multiple roles
+  createdBy    Admin      @relation("UserCreatedByAdmin", fields: [createdById], references: [id])
+  createdById  Int
+}
+
+model Role {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  description String?
+  permissions Permission[] @relation("RolePermissions")
+  userRoles   UserRole[]
+  adminRoles  AdminRole[]
+  createdAt   DateTime     @default(now())
+}
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  roles       Role[]   @relation("RolePermissions")
+  createdAt   DateTime @default(now())
+}
+
+// Junction table for User -> Role relationship
+model UserRole {
+  id     Int  @id @default(autoincrement())
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId Int
+
+  @@unique([userId, roleId])
+}
+
+// Junction table for Admin -> Role relationship
+model AdminRole {
+  id      Int   @id @default(autoincrement())
+  admin   Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  adminId Int
+  role    Role  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId  Int
+
+  @@unique([adminId, roleId])
+}
